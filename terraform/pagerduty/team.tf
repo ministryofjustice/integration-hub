@@ -4,28 +4,29 @@ resource "pagerduty_team" "integration_hub" {
 }
 
 locals {
-  pagerduty_users = {
-    "david.sibley" : {
-      email     = "david.sibley@digital.justice.gov.uk"
-      role      = "manager"
-      user_name = "david.sibley"
+  user_ids = merge(
+    {
+      for key, user in
+      data.pagerduty_user.existing :
+      key => user.id
+    },
+    {
+      for key, user in
+      pagerduty_user.new :
+      key => user.id
     }
-    "sreelakshmi.ramesh" : {
-      email     = "sreelakshmi.ramesh@justice.gov.uk"
-      role      = "manager"
-      user_name = "sreelakshmi.ramesh"
-    }
-  }
+  )
+  member_keys = setunion(
+    keys(local.existing_users),
+    keys(local.new_users)
+  )
 }
 
-data "pagerduty_user" "users" {
-  for_each = local.pagerduty_users
-  email    = each.value.email
-}
+
 
 resource "pagerduty_team_membership" "integration_hub" {
-  for_each = data.pagerduty_user.users
-  team_id  = pagerduty_team.integration_hub.id
-  user_id  = each.value.id
-  role     = local.pagerduty_users[each.key].role
+  for_each = local.member_keys
+
+  team_id = pagerduty_team.integration_hub.id
+  user_id = local.user_ids[each.key]
 }
