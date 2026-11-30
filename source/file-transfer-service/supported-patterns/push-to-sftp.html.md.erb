@@ -2,41 +2,39 @@
 owner_slack: "#integration-hub"
 title: Push to SFTP
 weight: 3
-last_reviewed_on: 2026-11-02
+last_reviewed_on: 2026-11-30
 review_in: 3 months
 ---
 
 # <%= current_page.data.title %>
 
-> This is a draft supported pattern. The file transfer service can already
-> receive, scan and route clean files. Check with the Integration Hub team
-> whether SFTP delivery is available for your service.
+> This pattern is in development. Check with the Integration Hub team whether
+> SFTP delivery is available for your service.
 
-Push to SFTP is a planned way for the Integration Hub to deliver your processed
-files to a destination SFTP server.
+Push to SFTP lets the Integration Hub deliver your processed files to a
+destination SFTP server.
 
 Use this pattern when you need to send files to a service that accepts them
 through SFTP.
 
 ## How the pattern works
 
-![Files uploaded through AWS Transfer move from the incoming bucket to the processing bucket for a GuardDuty malware scan. Clean files move to the clean bucket, and a notification passes through SNS and SQS to a Lambda function that delivers them to the SFTP destination via the Modernisation Platform.](/images/supported-patterns-push-to-sftp/push-to-sftp.png)
+![Files uploaded through AWS Transfer are scanned for malware. Clean files move to the clean bucket, and a delivery request passes through SNS and SQS to a Lambda function that sends them to the SFTP destination.](/images/supported-patterns-push-to-sftp/push-to-sftp.png)
 
 The existing file-transfer journey stays the same until a file is confirmed as
 clean. For more detail, see [how files move through the file transfer
 service](../user-guide/how-files-move-through-the-file-transfer-service.html).
 
-For this pattern, the push-to-sftp action will then:
+When a clean file matches your SFTP delivery configuration, the service:
 
-1. route a matching event through the Integration Hub SNS \> SQS \>
+1. routes a delivery request through the Integration Hub SNS \> SQS \>
    Lambda that serves this pattern
-2. use a managed function and delivery role to copy the file
-3. replace your Integration Hub source prefix with the destination directory
+2. uses a managed function and delivery role to read the file
+3. replaces your Integration Hub source prefix with the destination directory
    you requested
-4. deliver the file to the SFTP server
+4. sends the file to the SFTP server
 
-The Integration Hub will manage the notification services, queue, function and
-delivery role.
+The Integration Hub manages the SNS topic, queue, function and delivery role.
 
 For example, if your Integration Hub source prefix is `customer-prefix` and you
 request `incoming` as the destination directory:
@@ -50,35 +48,46 @@ The Integration Hub will provide an SSH client public key for your transfer.
 Ask the destination server's administrator to install it on the account that
 will receive the files.
 
-Provide the Integration Hub team with the server's hostname, port, account
-username and destination directory. The server must allow connections from the
-Integration Hub.
+Provide the Integration Hub team with the server's hostname, port, IPv4
+addresses or ranges, account username and destination directory. The server
+must allow connections from the Integration Hub.
 
 You will also need to provide the server's public host key through a separate,
 trusted channel. The Integration Hub uses it to check the server's identity
 before connecting.
 
-The destination directory must already exist. The account needs permission to
-upload and rename files and create any subdirectories below it.
+The destination directory is relative to the account's starting directory and
+must already exist. The account needs permission to upload and rename files and
+create any subdirectories below it. By default, the server must support temporary files
+and POSIX rename. Tell us during setup if it does not.
 
 A delivery can overwrite an existing file at the same destination path,
-including when a failed transfer is retried.
+including when a failed transfer is retried. If delivery fails, the file may
+still have reached the server, so check with the recipient before taking
+further action. Delivery is best effort; the receiving service is responsible
+for what happens after the file is sent.
 
 ## Discuss this pattern
 
-This pattern is still in design. To discuss whether it is suitable for your
+This pattern is in development. To discuss whether it is suitable for your
 service, post in `#ask-integration-hub` with:
 
 * the service that will send files to the Integration Hub
 * who owns the destination SFTP server
 * the destination server's hostname, port and account username
+* the destination server's IPv4 addresses or ranges
 * the destination directory you want to use
 * your Integration Hub source prefix
+* the environment you need
 * your expected file volume, size and delivery frequency
 
 Do not include passwords, private keys, file contents or other sensitive data.
+Share sensitive network details through an agreed channel.
+
+Before sending service files, test with a non-sensitive file and check with the
+recipient that it arrived.
 
 ## Getting help
 
-For a question about this draft pattern, post in `#ask-integration-hub`.
+For a question about this pattern, post in `#ask-integration-hub`.
 Include the destination server, environment and a description of the issue.
