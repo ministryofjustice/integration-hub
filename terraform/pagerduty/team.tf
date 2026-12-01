@@ -29,4 +29,5 @@ resource "pagerduty_team_membership" "integration_hub" {
 
   team_id = pagerduty_team.integration_hub.id
   user_id = local.user_ids[each.key]
+  role    = "manager"
 }
