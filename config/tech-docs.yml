@@ -14,3 +14,5 @@ github_branch: main
 full_service_name: Integration Hub user guide
 show_expiry: true
 show_review_banner: true
+owner_slack_workspace: mojdt
+default_owner_slack: "#integration-hub-team"
