@@ -44,7 +44,7 @@ service](../user-guide/how-files-move-through-the-file-transfer-service.html).
 
 For this pattern, the push-to-s3 action will then:
 
-1. route a matching event through the Integration Hub SNS \> SQS \>
+1. route a matching event through the Integration Hub SNS → SQS →
    Lambda that serves this pattern
 2. use a managed function and delivery role to copy the file
 3. replace your Integration Hub source prefix with the destination prefix you

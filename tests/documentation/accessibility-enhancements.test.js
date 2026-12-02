@@ -92,6 +92,23 @@ function initialise ({ searchInput = null, byId = {}, resultsContent = null } = 
   return { triggerMutation: () => observerCallback && observerCallback() }
 }
 
+test('adds tabindex="-1" to main content for skip-link focus when absent', () => {
+  const main = new Element('main')
+
+  initialise({ byId: { content: main } })
+
+  assert.equal(main.getAttribute('tabindex'), '-1')
+})
+
+test('preserves existing tabindex on main content', () => {
+  const main = new Element('main')
+  main.setAttribute('tabindex', '0')
+
+  initialise({ byId: { content: main } })
+
+  assert.equal(main.getAttribute('tabindex'), '0')
+})
+
 test('removes aria-controls when the referenced search-results element does not exist', () => {
   const input = new Element('input')
   input.setAttribute('aria-controls', 'search-results')

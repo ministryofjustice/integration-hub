@@ -44,7 +44,7 @@ service](../user-guide/how-files-move-through-the-file-transfer-service.html).
 
 When a clean file matches your SFTP delivery configuration, the service:
 
-1. routes a delivery request through the Integration Hub SNS \> SQS \>
+1. routes a delivery request through the Integration Hub SNS → SQS →
    Lambda that serves this pattern
 2. uses a managed function and delivery role to read the file
 3. replaces your Integration Hub source prefix with the destination directory

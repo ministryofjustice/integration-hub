@@ -1,6 +1,11 @@
 $(function () {
   'use strict'
 
+  var mainContent = document.getElementById('content')
+  if (mainContent && !mainContent.getAttribute('tabindex')) {
+    mainContent.setAttribute('tabindex', '-1')
+  }
+
   var searchInput = document.getElementById('search')
   if (searchInput && searchInput.getAttribute('aria-controls')) {
     var validIds = searchInput.getAttribute('aria-controls')

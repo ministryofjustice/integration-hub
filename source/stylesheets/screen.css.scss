@@ -95,3 +95,14 @@
     }
   }
 }
+
+.contribution-banner a {
+  display: inline-block;
+  min-height: 24px;
+  padding: 2px 0;
+  box-sizing: border-box;
+}
+
+#content:focus {
+  outline: none;
+}
