@@ -32,4 +32,4 @@ test-docs:
 		--workdir /work \
 		--entrypoint node \
 		$(TECH_DOCS_IMAGE) \
-		--test tests/documentation/navigation.test.js
+		--test tests/documentation/navigation.test.js tests/documentation/scrollable-tables.test.js tests/documentation/accessibility-enhancements.test.js

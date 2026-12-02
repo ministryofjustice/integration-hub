@@ -22,7 +22,25 @@ want to operate an SFTP or FTPS server to receive them.
 
 ## How the pattern works
 
-![A FileActionExecutionRequested event matching this pattern enters an SNS fan-out and is passed to a Lambda function, which copies the object to the hosted pickup bucket.](/images/supported-patterns-push-to-s3-with-hosted-pickup/push-to-s3-with-hosted-pickup.png)
+![Push to S3 with hosted pickup architecture diagram (opens full-size image)](/images/supported-patterns-push-to-s3-with-hosted-pickup/push-to-s3-with-hosted-pickup.png)
+
+<details class="govuk-details">
+  <summary class="govuk-details__summary">
+    <span class="govuk-details__summary-text">
+      Text description of the Push to S3 with hosted pickup diagram
+    </span>
+  </summary>
+  <div class="govuk-details__text">
+    <ol>
+      <li>Files are uploaded through AWS Transfer into the Incoming S3 bucket.</li>
+      <li>Files move from the Incoming bucket to the Processing S3 bucket, where GuardDuty Malware Protection for S3 scans them.</li>
+      <li>Clean files move to the Clean S3 bucket.</li>
+      <li>A <code>FileActionExecutionRequested</code> event passes through Amazon SNS and Amazon SQS to an AWS Lambda function.</li>
+      <li>The Lambda function copies the file to the hosted Customer Pickup Zone S3 bucket, encrypted with an AWS KMS key.</li>
+      <li>The receiving client assumes a read-only <code>GetObject</code> IAM role with permission to read from the Customer Pickup Zone bucket and decrypt files using the KMS key.</li>
+    </ol>
+  </div>
+</details>
 
 The existing file-transfer journey stays the same until a file is confirmed as
 clean. For more detail, see [how files move through the file transfer
@@ -30,7 +48,7 @@ service](../user-guide/how-files-move-through-the-file-transfer-service.html).
 
 For this pattern, the push-to-s3-with-hosted-pickup action will then:
 
-1. route a matching event through the Integration Hub SNS \> SQS \>
+1. route a matching event through the Integration Hub SNS → SQS →
    Lambda that serves this pattern
 2. use a managed function to copy the file to your hosted pickup bucket
 3. encrypt the file with a dedicated AWS Key Management Service (KMS) key

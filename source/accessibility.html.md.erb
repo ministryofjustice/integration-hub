@@ -1,0 +1,104 @@
+---
+owner_slack: "#integration-hub-team"
+title: Accessibility statement for the Integration Hub user guide
+last_reviewed_on: 2026-12-02
+review_in: 6 months
+hide_in_navigation: true
+---
+
+# <%= current_page.data.title %>
+
+This accessibility statement applies to the Integration Hub user guide at
+[https://user-guide.integration-hub.service.justice.gov.uk](https://user-guide.integration-hub.service.justice.gov.uk).
+It does not apply to linked external services or tools, such as the AWS
+Transfer web app, GitHub, Slack or ServiceNow.
+
+This website is run by the Ministry of Justice Integration Hub team. We want as
+many people as possible to be able to use this website. For example, that means
+you should be able to:
+
+* change colours, contrast levels and fonts using browser or device settings
+* zoom in up to 400% without text spilling off the screen
+* navigate most of the website using a keyboard or speech recognition software
+* listen to most of the website using a screen reader
+
+We have also made the website text as simple as possible to understand.
+
+[AbilityNet](https://mcmw.abilitynet.org.uk/) has advice on making your device
+easier to use if you have a disability.
+
+## How accessible this website is
+
+We know some parts of this website are not fully accessible:
+
+* if JavaScript is turned off in your browser, wide tables on narrow or
+  zoomed-in screens cannot be scrolled using a keyboard alone
+
+## Feedback and contact information
+
+If you find any problems not listed on this page, think we are not meeting
+accessibility requirements, or need information on this website in a different
+format (such as accessible PDF, large print, Easy Read, audio recording or
+braille), you can:
+
+* email [integration-hub@justice.gov.uk](mailto:integration-hub@justice.gov.uk)
+* [raise an issue in the Integration Hub GitHub repository](https://github.com/ministryofjustice/integration-hub/issues)
+
+We will review your request and respond as soon as we can.
+
+## Enforcement procedure
+
+The Equality and Human Rights Commission (EHRC) is responsible for enforcing
+the Public Sector Bodies (Websites and Mobile Applications) (No. 2)
+Accessibility Regulations 2018 (the 'accessibility regulations'). If you are
+not happy with how we respond to your complaint,
+[contact the Equality Advisory and Support Service (EASS)](https://www.equalityadvisoryservice.com/).
+
+## Technical information about this website's accessibility
+
+The Ministry of Justice is committed to making its websites accessible, in
+accordance with the Public Sector Bodies (Websites and Mobile Applications)
+(No. 2) Accessibility Regulations 2018.
+
+### Compliance status
+
+This website has been tested against the Web Content Accessibility Guidelines
+(WCAG) 2.2 AA standard.
+
+This website is partially compliant with the
+[Web Content Accessibility Guidelines version 2.2](https://www.w3.org/TR/WCAG22/)
+AA standard, due to the non-compliances listed below.
+
+### Non-accessible content
+
+The content listed below is non-accessible for the following reasons.
+
+#### Non-compliance with the accessibility regulations
+
+* When JavaScript is disabled, upstream GOV.UK Technical Documentation Template
+  markup keeps `aria-controls="search-results"` on content pages where
+  `#search-results` is not present (WCAG 2.2 success criterion 4.1.2) and does
+  not make overflowing table containers keyboard-focusable (WCAG 2.2 success
+  criterion 2.1.1). With JavaScript enabled, these are corrected at runtime.
+
+## What we're doing to improve accessibility
+
+We review accessibility as we add and update documentation and track upstream
+GOV.UK Technical Documentation Template issues.
+
+We are also engaging with the Ministry of Justice Accessibility team to confirm
+assessment requirements for our services and documentation, including manual
+screen-reader and forced-colours testing, and will update this statement as
+that work progresses.
+
+## Preparation of this accessibility statement
+
+This statement was prepared on 2 December 2026. It was last reviewed on
+2 December 2026.
+
+This website was last tested on 2 December 2026 against the WCAG 2.2 AA
+standard. The test was carried out internally by the Integration Hub team using
+source inspection, contrast measurement, and automated and keyboard checks in
+Chromium at desktop (`1280×800`) and reflow (`320×568`) viewports. Manual
+testing with screen readers and forced-colours modes has not yet been carried
+out.

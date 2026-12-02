@@ -19,7 +19,24 @@ through SFTP.
 
 ## How the pattern works
 
-![Files uploaded through AWS Transfer are scanned for malware. Clean files move to the clean bucket, and a delivery request passes through SNS and SQS to a Lambda function that sends them to the SFTP destination.](/images/supported-patterns-push-to-sftp/push-to-sftp.png)
+![Push to SFTP architecture diagram (opens full-size image)](/images/supported-patterns-push-to-sftp/push-to-sftp.png)
+
+<details class="govuk-details">
+  <summary class="govuk-details__summary">
+    <span class="govuk-details__summary-text">
+      Text description of the Push to SFTP diagram
+    </span>
+  </summary>
+  <div class="govuk-details__text">
+    <ol>
+      <li>Files are uploaded through AWS Transfer into the Incoming S3 bucket.</li>
+      <li>Files move from the Incoming bucket to the Processing S3 bucket, where GuardDuty Malware Protection for S3 scans them.</li>
+      <li>Clean files move to the Clean S3 bucket.</li>
+      <li>A delivery event passes through Amazon SNS and Amazon SQS to an AWS Lambda function inside the Modernisation Platform boundary.</li>
+      <li>The Lambda function sends the file out via the Modernisation Platform Transit Gateway and Modernisation Platform NAT Gateway to the external SFTP destination.</li>
+    </ol>
+  </div>
+</details>
 
 The existing file-transfer journey stays the same until a file is confirmed as
 clean. For more detail, see [how files move through the file transfer
@@ -27,7 +44,7 @@ service](../user-guide/how-files-move-through-the-file-transfer-service.html).
 
 When a clean file matches your SFTP delivery configuration, the service:
 
-1. routes a delivery request through the Integration Hub SNS \> SQS \>
+1. routes a delivery request through the Integration Hub SNS → SQS →
    Lambda that serves this pattern
 2. uses a managed function and delivery role to read the file
 3. replaces your Integration Hub source prefix with the destination directory
