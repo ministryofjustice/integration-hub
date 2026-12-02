@@ -46,7 +46,7 @@ jobs:
           persist-credentials: false
 
       - name: Test documentation scripts
-        run: node --test tests/documentation/navigation.test.js tests/documentation/scrollable-tables.test.js
+        run: node --test tests/documentation/navigation.test.js tests/documentation/scrollable-tables.test.js tests/documentation/accessibility-enhancements.test.js
 
       - name: Build
         id: build

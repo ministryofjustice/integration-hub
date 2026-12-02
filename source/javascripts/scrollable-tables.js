@@ -4,6 +4,33 @@ $(function () {
   var containers = document.querySelectorAll('.table-container')
   if (!containers.length) return
 
+  function enhanceHeaderSemantics (container) {
+    var table = container.querySelector('table')
+    if (!table) return
+
+    var thead = table.querySelector('thead')
+    if (!thead) {
+      var firstRow = table.querySelector('tr')
+      var cells = firstRow ? Array.prototype.slice.call(firstRow.children) : []
+      var allHeaders = cells.length > 0 && cells.every(function (cell) {
+        return cell.tagName === 'TH'
+      })
+      if (allHeaders) {
+        thead = document.createElement('thead')
+        thead.appendChild(firstRow)
+        table.insertBefore(thead, table.firstChild)
+      }
+    }
+
+    if (thead) {
+      Array.prototype.forEach.call(thead.querySelectorAll('th'), function (th) {
+        if (!th.getAttribute('scope')) {
+          th.setAttribute('scope', 'col')
+        }
+      })
+    }
+  }
+
   function labelFor (container) {
     var table = container.querySelector('table')
     var caption = table && table.querySelector('caption')
@@ -37,6 +64,7 @@ $(function () {
     })
   }
 
+  Array.prototype.forEach.call(containers, enhanceHeaderSemantics)
   update()
   window.addEventListener('resize', update)
 })
