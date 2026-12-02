@@ -19,7 +19,24 @@ Use this pattern when your service wants to receive files in its own S3 bucket.
 
 ## How the pattern works
 
-![A FileActionExecutionRequested event matching this pattern passes through SNS and SQS to a Lambda function. The function assumes an Integration Hub delivery role and copies the object to a customer-owned S3 bucket in another AWS account.](/images/supported-patterns-push-to-s3/push-to-s3.png)
+![Push to S3 architecture diagram (opens full-size image)](/images/supported-patterns-push-to-s3/push-to-s3.png)
+
+<details class="govuk-details">
+  <summary class="govuk-details__summary">
+    <span class="govuk-details__summary-text">
+      Text description of the Push to S3 diagram
+    </span>
+  </summary>
+  <div class="govuk-details__text">
+    <ol>
+      <li>Files are uploaded through AWS Transfer into the Incoming S3 bucket.</li>
+      <li>Files move from the Incoming bucket to the Processing S3 bucket, where GuardDuty Malware Protection for S3 scans them.</li>
+      <li>Clean files move to the Clean S3 bucket.</li>
+      <li>A <code>FileActionExecutionRequested</code> event passes through Amazon SNS and Amazon SQS to an AWS Lambda function.</li>
+      <li>The Lambda function assumes an Integration Hub delivery role and copies the file to a customer-owned S3 bucket in a separate customer AWS account.</li>
+    </ol>
+  </div>
+</details>
 
 The existing file-transfer journey stays the same until a file is confirmed as
 clean. For more detail, see [how files move through the file transfer

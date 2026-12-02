@@ -1,0 +1,116 @@
+---
+owner_slack: "#integration-hub-team"
+title: Accessibility statement for the Integration Hub user guide
+last_reviewed_on: 2026-12-02
+review_in: 6 months
+hide_in_navigation: true
+---
+
+# <%= current_page.data.title %>
+
+This accessibility statement applies to the Integration Hub user guide at
+[https://user-guide.integration-hub.service.justice.gov.uk](https://user-guide.integration-hub.service.justice.gov.uk).
+
+This website is run by the Ministry of Justice Integration Hub team. We want as
+many people as possible to be able to use this website. For example, that means
+you should be able to:
+
+* change colours, contrast levels and fonts using browser or device settings
+* zoom in up to 400% without text spilling off the screen
+* navigate most of the website using a keyboard or speech recognition software
+* listen to most of the website using a screen reader
+
+We have also made the website text as simple as possible to understand.
+
+[AbilityNet](https://mcmw.abilitynet.org.uk/) has advice on making your device
+easier to use if you have a disability.
+
+## How accessible this website is
+
+We know some parts of this website are not fully accessible:
+
+* some nested navigation expand and collapse buttons overlap the right edge of
+  their neighbouring link area
+* the sidebar search input references a results region ID that is only present
+  on the search page
+* Markdown tables do not include explicit `<thead>` or `scope="col"` header
+  markup
+* search results skip from a level 1 heading to level 3 headings
+* one link on the ways of working page uses non-descriptive link text
+  (`here`)
+* some draft pages contain empty placeholder headings
+* three architecture diagrams contain vertically rotated `SNS` and `SQS`
+  labels, and one diagram has a boundary line crossing a label (a full text
+  description is provided beneath each diagram)
+
+## Feedback and contact information
+
+If you find any problems not listed on this page, think we are not meeting
+accessibility requirements, or need information on this website in a different
+format (such as accessible PDF, large print, easy read, audio recording or
+braille):
+
+* post in `#ask-integration-hub` on Ministry of Justice Slack
+* [raise an issue in the Integration Hub GitHub repository](https://github.com/ministryofjustice/integration-hub/issues)
+
+We will consider your request and get back to you as soon as we can during
+working hours.
+
+## Enforcement procedure
+
+The Equality and Human Rights Commission (EHRC) is responsible for enforcing
+the Public Sector Bodies (Websites and Mobile Applications) (No. 2)
+Accessibility Regulations 2018 (the 'accessibility regulations'). If you are
+not happy with how we respond to your complaint,
+[contact the Equality Advisory and Support Service (EASS)](https://www.equalityadvisoryservice.com/).
+
+## Technical information about this website's accessibility
+
+The Ministry of Justice is committed to making its websites accessible, in
+accordance with the Public Sector Bodies (Websites and Mobile Applications)
+(No. 2) Accessibility Regulations 2018.
+
+### Compliance status
+
+This website is partially compliant with the
+[Web Content Accessibility Guidelines version 2.2](https://www.w3.org/TR/WCAG22/)
+AA standard, due to the non-compliances listed below.
+
+## Non-accessible content
+
+The content listed below is non-accessible for the following reasons.
+
+### Non-compliance with the accessibility regulations
+
+* Custom subsection navigation toggle buttons overlap part of the adjacent link
+  hit-target on desktop and mobile views. This affects WCAG 2.2 success
+  criterion 2.5.8 (Target Size (Minimum)).
+* On pages other than the search page, the search input includes
+  `aria-controls="search-results"` referencing an element ID that is not in the
+  DOM. This comes from the upstream GOV.UK Technical Documentation Template and
+  fails WCAG 2.2 success criterion 4.1.2 (Name, Role, Value).
+* Data tables generated from Markdown omit `<thead>` and `scope="col"`
+  attributes on header cells. This comes from the upstream template and affects
+  WCAG 2.2 success criterion 1.3.1 (Info and Relationships).
+* On the search results page, result titles use `<h3>` immediately after an
+  `<h1>`, skipping `<h2>`. This comes from the upstream template and affects
+  WCAG 2.2 success criterion 1.3.1 (Info and Relationships).
+* One link on the ways of working page uses the text `here` instead of
+  describing its destination. This affects WCAG 2.2 success criterion 2.4.4
+  (Link Purpose (In Context)).
+* The draft API Gateway page contains four empty `<h2>` placeholder headings.
+  This affects WCAG 2.2 success criterion 2.4.6 (Headings and Labels).
+
+We plan to fix the issues in our own content and custom navigation code in
+follow-up updates and track the template issues upstream.
+
+## Preparation of this accessibility statement
+
+This statement was prepared on 2 December 2026. It was last reviewed on
+2 December 2026.
+
+This website was last tested on 1 December 2026. The test was carried out
+internally by the Integration Hub team using source inspection, contrast
+measurement, and automated and keyboard checks in Chromium at desktop
+(`1280×800`) and reflow (`320×568`) viewports. Manual testing with screen
+readers and forced-colours modes has not yet been carried out.

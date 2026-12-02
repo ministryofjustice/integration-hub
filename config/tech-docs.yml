@@ -16,3 +16,5 @@ show_expiry: true
 show_review_banner: true
 owner_slack_workspace: mojdt
 default_owner_slack: "#integration-hub-team"
+footer_links:
+  Accessibility: /accessibility.html

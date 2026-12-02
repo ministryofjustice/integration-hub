@@ -90,7 +90,25 @@ rather than replaying a message blindly.
 
 ## Architecture
 
-![Overview of clean-file pickup: an event triggers a copy to a private pickup bucket and a Slack notification. Authorised users sign in to the Transfer web app to read their pickup directory.](/images/supported-patterns-pull-from-presigned-url/pull-from-presigned-url.png)
+![Clean-file Slack notification and browser pickup architecture diagram (opens full-size image)](/images/supported-patterns-pull-from-presigned-url/pull-from-presigned-url.png)
+
+<details class="govuk-details">
+  <summary class="govuk-details__summary">
+    <span class="govuk-details__summary-text">
+      Text description of the clean-file pickup architecture diagram
+    </span>
+  </summary>
+  <div class="govuk-details__text">
+    <ol>
+      <li>A clean file event passes through Amazon EventBridge, Amazon SNS and Amazon SQS to an AWS Lambda function.</li>
+      <li>The Lambda function copies the exact file version to a private S3 pickup bucket with a seven-day lifecycle rule.</li>
+      <li>After the copy succeeds, the Lambda function triggers a Slack notification containing the portal link and file location.</li>
+      <li>An authorised recipient opens the link in the AWS Transfer web app, authenticates via an assigned IAM Identity Center group, and finds the file.</li>
+      <li>S3 Access Grants authorises a scoped, read-only download from the private S3 pickup bucket.</li>
+    </ol>
+    <p>Key notes shown in the diagram: Slack contains no signed S3 URL, and forwarding the portal link does not grant file access. Signed S3 requests older than five minutes are denied, and lifecycle expiry is not an exact deletion deadline.</p>
+  </div>
+</details>
 
 The diagram simplifies the notification path: after the copy, the notifier
 publishes to SNS and Amazon Q Developer in chat applications delivers the
