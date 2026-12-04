@@ -184,7 +184,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Connect to AWS using the dedicated test role
-        uses: aws-actions/configure-aws-credentials@v6.3.1
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: arn:aws:iam::${{ env.ACCOUNT_ID }}:role/integration-hub-file-transfer-test-harness-test
           aws-region: ${{ env.AWS_REGION }}
