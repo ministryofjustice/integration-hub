@@ -2,33 +2,185 @@
 owner_slack: "#integration-hub-team"
 title: API Gateway
 weight: 1
-last_reviewed_on: 2026-11-13
+last_reviewed_on: 2026-12-07
 review_in: 3 months
 ---
 
 # <%= current_page.data.title %>
 
-## Overview
+This guide is for service-owning teams who want to expose an existing API through the
+Integration Hub API Gateway, configure Microsoft Entra ID permissions and validate the
+integration.
 
-We think that an API Gateway offers the wider organisation a central point for managing,
-securing, and monitoring APIs. We're going to run a prototype and see what we can offer.
+The gateway is a prototype. The onboarding process below is proposed and is not yet
+confirmed as available. The [gateway repository](https://github.com/ministryofjustice/integration-hub-api-gateway)
+demonstrates mock JWT and API key authentication, but does not establish that the Entra
+authentication and downstream token flow described here are available. Agree
+authentication and authorisation with the Integration Hub team before publishing real
+APIs, and do not send sensitive data to the prototype.
 
-## Getting started
+## Onboarding at a glance
 
-This section is a placeholder while the API Gateway prototype is in development.
+1. Request service accounts.
+2. Create or reuse an app registration.
+3. Grant the gateway access to your service.
+4. Prepare and submit your Kong configuration.
+5. Test your integration.
 
-## Publishing an API
+If your team already has the necessary service accounts and a suitable app registration,
+you can skip the corresponding steps. Confirm the process with the Integration Hub team
+before starting.
 
-This section is a placeholder while the API Gateway prototype is in development.
+## 1. Request service accounts
 
-## Managing APIs
+Designated engineers need service accounts to own and manage their team's Entra app
+registrations. Not every engineer needs an account. One request can cover DEV, NLE and
+PROD.
 
-This section is a placeholder while the API Gateway prototype is in development.
+[Open the ServiceNow service account request form](https://mojprod.service-now.com/moj_sp?id=sc_cat_item&sys_id=8161246a1b170a50a1e2ddf0b24bcbdb&table=sc_cat_item&recordurl=undefined).
 
-## Service guidance
+| Field | What to enter |
+| --- | --- |
+| Team | Select your team. If it is not listed, select Other. |
+| Further Details | If you selected Other, enter `<Department name> - <Team name>`. For example, `<Department name> - MLOps`. |
+| Environment Access Details | Select DEV, NLE and PROD. |
+| Business Justification | To own and manage app registrations for `<Team name>` applications in Entra. |
 
-This section is a placeholder while the API Gateway prototype is in development.
+Proceed when your request is approved and the required access has been provisioned. For
+assistance, contact `#staff-identity-authentication-services` on Slack.
 
-## Get help
+## 2. Create or reuse your app registration
 
-Come and talk to us on Slack - `#ask-integration-hub`.
+Follow the [Staff Identity Terraform app registration setup guide](https://user-guide.staff-identity.service.justice.gov.uk/documentation/guidance/selfserveappreg.html#idam-terraform-app-registration-setup-guide)
+for the Terraform setup, naming conventions and environment-specific requirements.
+
+Once your changes have been merged and applied, verify that your designated engineers can
+manage the registration in the Entra portal. If a suitable app registration already
+exists, reuse it.
+
+## 3. Grant the API Gateway access to your service
+
+The proposed integration requires your downstream API to expose an application role that
+allows the gateway to call it. Confirm the role value and the permission assignment process
+with the Integration Hub team before proceeding; the gateway repository does not establish
+an Entra role convention.
+
+| App role property | Value to agree |
+| --- | --- |
+| Role value | A role for your service, for example `<yourservice>.access.role`. |
+| Allowed member type | Applications. |
+| Purpose | Authorise the gateway application to call your API. |
+
+### Assign the application permission
+
+1. Sign in to the [Microsoft Entra portal](https://entra.microsoft.com).
+2. Locate your service's app registration and create the agreed app role with
+   **Applications** as the allowed member type. Follow Staff Identity guidance for
+   managing the role.
+3. Share your Application (Client) ID, Application ID URI and app role details with the
+   Integration Hub team.
+4. The Integration Hub team requests the application permission from its gateway app
+   registration.
+5. An authorised Entra administrator grants admin consent, allowing the gateway to obtain
+   access tokens containing the assigned role for your API.
+6. Your service must authenticate incoming requests by validating the JWT access token
+   signature, issuer, audience and expiry, and authorise requests by checking the agreed
+   app role in the `roles` claim.
+
+Contact `#ask-integration-hub` if you need help. The team can arrange a session to complete
+the permission assignment together.
+
+Do not generate or share access tokens, client secrets, private keys or passwords in
+Slack, GitHub or onboarding requests. Entra issues access tokens; how the gateway acquires
+and renews downstream tokens is an Integration Hub implementation responsibility.
+
+## 4. Prepare your Kong service configuration
+
+Gather the following information for onboarding. Use the example pull request in the next
+step as a reference for the configuration structure, but agree authentication requirements
+with the Integration Hub team: the example does not demonstrate Entra authentication.
+
+| Information | Description |
+| --- | --- |
+| Service and owner | Service name, brief purpose, owning team and support contact. |
+| Downstream endpoint | Service URL and target environment. |
+| Gateway path | Requested API path. |
+| Entra identifiers | Downstream application (client) ID, Application ID URI and tenant ID, as applicable. |
+| API details | Supported operations, authentication requirements and API documentation, if available. |
+
+Discuss service-specific rate limits and any private endpoint or network connectivity
+requirements with the Integration Hub team.
+
+## 5. Submit your service configuration
+
+The configuration is maintained in the [Kong configuration directory](https://github.com/ministryofjustice/integration-hub-api-gateway/tree/main/kong-configs).
+See the [example service onboarding pull request](https://github.com/ministryofjustice/integration-hub-api-gateway/pull/21/changes)
+for its structure.
+
+1. Create a branch or fork of the `integration-hub-api-gateway` repository.
+2. Create a service configuration file in `kong-configs`, following the example.
+3. Populate the relevant service, routing and agreed authentication configuration using
+   your service details.
+4. Commit the changes and raise a pull request.
+5. Share the pull request link in `#ask-integration-hub`, along with your service name,
+   owning team, target environment and any additional requirements.
+
+The Integration Hub team reviews the changes. After approval and merge, the deployment
+pipeline runs; check that it completes successfully.
+
+## 6. Test and validate your integration
+
+The current development gateway base URL is
+`https://integration-hub-api-gateway-development.apps.live.cloud-platform.service.justice.gov.uk/`.
+Call the gateway using the configured service path. Work with the Integration Hub team to
+obtain authorised test access while the consumer onboarding process is being finalised.
+Use non-sensitive test data only.
+
+### Validation checks
+
+- The gateway can reach the downstream service.
+- Requests are routed to the correct downstream endpoint.
+- Authenticated and authorised requests succeed; unauthenticated or unauthorised requests
+  are rejected.
+- The downstream API returns the expected responses and handles errors appropriately.
+
+## 7. API consumer access and service changes
+
+### Consumer onboarding
+
+Consumer onboarding is a work in progress. The proposed process is for the consuming
+team to contact the API-owning team and obtain approval. Integration Hub then grants the
+consuming application the appropriate gateway permission in Entra. The consuming
+application obtains its access token from Entra and uses it to call the gateway. Contact
+`#ask-integration-hub` for current arrangements.
+
+### Updating or removing services
+
+The process for updating, versioning and removing onboarded APIs is being defined.
+Contact `#ask-integration-hub` to discuss changes.
+
+## Support and responsibilities
+
+| Area | Responsible team |
+| --- | --- |
+| Service accounts and app registration guidance | Staff Identity |
+| Managing the service's app registration and exposing app roles | Service-owning team |
+| Granting the gateway access to the downstream API | Service-owning team, with Integration Hub assistance |
+| Gateway configuration review, deployment and routing | Integration Hub |
+| Downstream service functionality and availability | Service-owning team |
+| End-to-end integration and troubleshooting | Integration Hub and service-owning team |
+
+- `#staff-identity-authentication-services`: service accounts, Entra access and app
+  registration queries.
+- `#ask-integration-hub`: API Gateway onboarding, permission support, pull request reviews
+  and integration queries.
+
+## Useful links
+
+- [ServiceNow service account request](https://mojprod.service-now.com/moj_sp?id=sc_cat_item&sys_id=8161246a1b170a50a1e2ddf0b24bcbdb&table=sc_cat_item&recordurl=undefined)
+- [Staff Identity self-service app registration guide](https://user-guide.staff-identity.service.justice.gov.uk/documentation/guidance/selfserveappreg.html#idam-terraform-app-registration-setup-guide)
+- [Microsoft Entra portal](https://entra.microsoft.com)
+- [Integration Hub API Gateway repository](https://github.com/ministryofjustice/integration-hub-api-gateway)
+- [Kong configuration directory](https://github.com/ministryofjustice/integration-hub-api-gateway/tree/main/kong-configs)
+- [Example service configuration pull request](https://github.com/ministryofjustice/integration-hub-api-gateway/pull/21/changes)
+- [Development API Gateway](https://integration-hub-api-gateway-development.apps.live.cloud-platform.service.justice.gov.uk/)
