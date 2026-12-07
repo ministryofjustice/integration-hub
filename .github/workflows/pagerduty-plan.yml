@@ -33,7 +33,7 @@ jobs:
     steps:
       - name: Harden Runner
         if: github.event.repository.private == false
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
 
@@ -78,7 +78,7 @@ jobs:
     steps:
       - name: Harden Runner
         if: github.event.repository.private == false
-        uses: step-security/harden-runner@v2.23.0
+        uses: step-security/harden-runner@v2.24.0
         with:
           egress-policy: audit
 
@@ -94,7 +94,7 @@ jobs:
           terraform_wrapper: false
 
       - name: Authenticate to AWS
-        uses: aws-actions/configure-aws-credentials@v6.3.1
+        uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: arn:aws:iam::${{ secrets.PRODUCTION_ACCOUNT_ID }}:role/github-actions/integration-hub-pagerduty
           allowed-account-ids: ${{ secrets.PRODUCTION_ACCOUNT_ID }}
