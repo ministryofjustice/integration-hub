@@ -76,6 +76,9 @@ Lychee installation is required. The check reads Markdown, HTML, and ERB files a
 internet access to check external links. It excludes generated `docs/` and `apm_modules/`
 directories so local generated files do not affect the results.
 
+The check also excludes specific links that need access to Staff Identity or the private
+API Gateway repository, and the gateway's base URL, which has no route of its own.
+
 Review any failures in the terminal before opening a PR. HTTP responses 403 and 429 are
 accepted, matching CI, so a passing check does not guarantee that every link is accessible.
 

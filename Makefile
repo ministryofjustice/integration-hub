@@ -23,6 +23,9 @@ link-check:
 		--verbose --no-progress './**/*.md' './**/*.html' './**/*.erb' \
 		--accept 403,200,429 \
 		--exclude '^https://github-community\.service\.justice\.gov\.uk/repository-standards/.*$$' \
+		--exclude '^https://user-guide\.staff-identity\.service\.justice\.gov\.uk/documentation/guidance/selfserveappreg\.html(#idam-terraform-app-registration-setup-guide)?$$' \
+		--exclude '^https://github\.com/ministryofjustice/integration-hub-api-gateway(/tree/main/kong-configs|/pull/21/changes|#service-metadata)$$' \
+		--exclude '^https://integration-hub-api-gateway-development\.apps\.live\.cloud-platform\.service\.justice\.gov\.uk/$$' \
 		--exclude-path '(^|/)(apm_modules|docs)(/|$$)'
 
 test-docs:
