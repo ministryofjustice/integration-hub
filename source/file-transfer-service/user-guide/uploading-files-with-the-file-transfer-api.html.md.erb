@@ -1,0 +1,415 @@
+---
+owner_slack: "#integration-hub-team"
+title: Uploading files with the File Transfer API
+weight: 5
+last_reviewed_on: 2026-12-08
+review_in: 3 months
+---
+
+# <%= current_page.data.title %>
+
+The File Transfer API lets your application send files to the Integration Hub
+file transfer service over HTTPS. Your application asks the API for permission
+to upload a file, then sends the file directly to secure storage. The service
+checks the file for malware and delivers it, as described in
+[how files move through the file transfer service](how-files-move-through-the-file-transfer-service.html).
+
+## Get access
+
+The API accepts requests from applications, using Microsoft Entra ID. Your team
+needs an Entra app registration for the application that will send files, and
+service accounts for the engineers who manage it. If you already have these,
+skip to [Ask us for access](#ask-us-for-access).
+
+### Request service accounts
+
+Engineers who manage your team's Entra app registrations need service accounts.
+A single request can cover DEV, NLE and PROD.
+
+Use the [ServiceNow service account request form](https://mojprod.service-now.com/moj_sp?id=sc_cat_item&sys_id=8161246a1b170a50a1e2ddf0b24bcbdb&table=sc_cat_item&recordurl=undefined)
+and complete these fields:
+
+| Field | What to enter |
+| --- | --- |
+| Team | Select your team. If it is not listed, select Other. |
+| Further Details | If you selected Other, enter `<Department name> - <Team name>`. |
+| Environment Access Details | Select DEV, NLE and PROD. |
+| Business Justification | To own and manage app registrations for `<Team name>` applications in Entra. |
+
+Wait until your request is approved and your access is set up before continuing.
+
+### Register your application
+
+Follow the [Staff Identity Terraform app registration setup guide](https://user-guide.staff-identity.service.justice.gov.uk/documentation/guidance/selfserveappreg.html#idam-terraform-app-registration-setup-guide)
+to create a registration for the application that will send files. For
+development, register it in the DEVL internal tenant. The API and your
+application must be in the same tenant.
+
+Your registration:
+
+* is single-tenant
+* signs in as an application, so it needs a credential and no redirect URIs or user sign-in
+* should use a certificate or workload identity federation where possible. If you use a client secret, store it in a secrets manager and set an expiry
+
+For help with service accounts or app registrations, ask in `#staff-identity-authentication-services` on Slack.
+
+### Ask us for access
+
+Post in `#ask-integration-hub` with:
+
+* your service name and owning team
+* your application's **application (client) ID** from Entra
+* the environment you need
+* the types and typical sizes of files you'll send
+* where files should be delivered, and who should be told when they arrive
+
+We'll talk through your requirements with you, then set up access and delivery for your files. This may take a few conversations, especially while the service is in development.
+
+When you're set up, we'll give you a `clientId` (a short name for your service's files, such as `products-poc`) that you include in every upload request. It's different from your application's client ID in Entra.
+
+## Use the API
+
+Each upload takes four steps:
+
+1. Get an access token from Entra.
+2. Ask the API for a transfer ticket, describing your file.
+3. Send the file directly to secure storage, using the signed URLs in the ticket.
+4. Check your file reached its recipient.
+
+### Service details
+
+Use these values in development:
+
+| Item | Value |
+| --- | --- |
+| Token endpoint | `https://login.microsoftonline.com/0bb413d7-160d-4839-868a-f3d46537f6af/oauth2/v2.0/token` |
+| Scope | `api://0bb413d7-160d-4839-868a-f3d46537f6af/integration-hub-file-transfer-api/.default` |
+| API address | `https://api.development.file-transfer.service.justice.gov.uk` |
+
+### Step 1: Get an access token
+
+Your application needs an access token for every request it makes to the API.
+It gets one from Entra by sending a `POST` to the token endpoint, with these
+four fields in a **form-encoded request body**:
+
+| Field | Value |
+| --- | --- |
+| `grant_type` | `client_credentials` |
+| `client_id` | Your application (client) ID |
+| `client_secret` | Your client secret's **Value**, as shown when you created it |
+| `scope` | The scope in [service details](#service-details) |
+
+Entra reads these fields from the request body. Keeping them out of the URL also
+keeps your secret out of browser history and logs.
+
+With curl:
+
+```bash
+read -rs ENTRA_CLIENT_SECRET
+curl -s https://login.microsoftonline.com/0bb413d7-160d-4839-868a-f3d46537f6af/oauth2/v2.0/token \
+  --data-urlencode grant_type=client_credentials \
+  --data-urlencode client_id=<application-client-id> \
+  --data-urlencode "client_secret=${ENTRA_CLIENT_SECRET}" \
+  --data-urlencode "scope=api://0bb413d7-160d-4839-868a-f3d46537f6af/integration-hub-file-transfer-api/.default"
+```
+
+Entra replies with your token:
+
+```json
+{
+  "token_type": "Bearer",
+  "expires_in": 3599,
+  "access_token": "<access_token>"
+}
+```
+
+Use `access_token` in the next steps. It lasts about an hour, as shown in
+`expires_in`. Reuse it until it's close to expiring, then get a new one.
+
+Using a certificate or federated credential? Microsoft's
+[client credentials guide](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow)
+shows what to send in place of `client_secret`.
+
+If Entra returns an error, its code tells you what to fix:
+
+| Entra error | What it means |
+| --- | --- |
+| `AADSTS900144` | The fields were sent in the URL. Move them to the request body |
+| `AADSTS7000215` | The secret is wrong. Check you used its Value, which is different from its Secret ID |
+| `AADSTS7000222` | The secret has expired. Create a new one |
+| `AADSTS700016` | The application (client) ID or tenant is wrong |
+| `AADSTS500011` | The scope is wrong |
+| `AADSTS501051` | Your application hasn't been given access to the API yet. Ask us in `#ask-integration-hub` |
+
+### Step 2: Request a transfer ticket
+
+Before sending a file, tell the API what you're sending. It replies with a
+transfer ticket: instructions and signed URLs for uploading that file. Small
+and large files are handled differently:
+
+* files under 1 GiB are sent in one request
+* files of 1 GiB or more are sent in parts
+
+Send a `POST` to `/transfer-tickets` with these headers:
+
+```http
+Authorization: Bearer <access_token>
+Content-Type: application/json
+```
+
+and a JSON body describing the file:
+
+```json
+{
+  "clientId": "products-poc",
+  "fileName": "report.csv",
+  "contentType": "text/csv",
+  "sizeBytes": 20
+}
+```
+
+| Field | Required | What to send |
+| --- | --- | --- |
+| `clientId` | Yes | The `clientId` we agreed with you, such as `products-poc` |
+| `fileName` | Yes | The file's name. It's stored with the file, so the recipient can see what it was called |
+| `sizeBytes` | Yes | The exact size of the file in bytes, as a whole number. On macOS or Linux, `wc -c < report.csv` gives you this |
+| `contentType` | If we've agreed file types with you | The file's media type, such as `text/csv` |
+| `requestedExpirySeconds` | No | How long the upload URLs should last, in seconds. The default is 900 (15 minutes) |
+| `contentMd5` | No | A Base64 MD5 checksum, for files under 1 GiB. Storage then checks the file arrived intact |
+
+With curl, after saving the body above as `ticket-request.json`:
+
+```bash
+curl -s https://api.development.file-transfer.service.justice.gov.uk/transfer-tickets \
+  --header "Authorization: Bearer <access_token>" \
+  --header "Content-Type: application/json" \
+  --data @ticket-request.json
+```
+
+Keep the `transferTicket` and `object.key` from the response. If you ever need
+our help with this upload, they let us find it.
+
+### Step 3: Send your file
+
+The ticket response contains either an `upload` section, for a file under
+1 GiB, or a `multipart` section, for a file of 1 GiB or more. Follow the
+matching instructions below.
+
+Your file goes straight to secure storage, using the signed URLs in the
+ticket. Each URL already carries permission to upload, so send your access
+token to the API only.
+
+#### Files under 1 GiB
+
+The response looks like this, with your own values:
+
+```json
+{
+  "transferTicket": "<transfer-ticket>",
+  "clientId": "products-poc",
+  "upload": {
+    "method": "PUT",
+    "url": "https://<storage-address>/<object-key>?X-Amz-Algorithm=...&X-Amz-Signature=...",
+    "headers": {
+      "x-amz-server-side-encryption": "aws:kms",
+      "x-amz-server-side-encryption-aws-kms-key-id": "<key-id>",
+      "x-amz-meta-client-id": "products-poc",
+      "x-amz-meta-declared-size-bytes": "20",
+      "x-amz-meta-original-file-name": "report.csv",
+      "x-amz-meta-transfer-ticket": "<transfer-ticket>",
+      "Content-Type": "text/csv"
+    },
+    "expiresInSeconds": 900
+  },
+  "object": {
+    "bucket": "<bucket>",
+    "key": "products-poc/uploads/<YYYY>/<MM>/<DD>/<id>.csv"
+  }
+}
+```
+
+Send the whole file in one request, before `expiresInSeconds` runs out. The URL
+is signed for this exact request, so it has to match what the API returned:
+
+1. Use the `method` from the response, `PUT`.
+2. Use the whole `url` exactly as returned. Everything after `?` is part of the
+   signature.
+3. Add every header from `headers`, with exactly the values shown.
+4. Send the file's raw bytes as the body.
+5. Leave out the `Authorization` header.
+
+With curl:
+
+```bash
+curl -s -X PUT "<upload.url>" \
+  --header "x-amz-server-side-encryption: aws:kms" \
+  --header "x-amz-server-side-encryption-aws-kms-key-id: <key-id>" \
+  --header "x-amz-meta-client-id: products-poc" \
+  --header "x-amz-meta-declared-size-bytes: 20" \
+  --header "x-amz-meta-original-file-name: report.csv" \
+  --header "x-amz-meta-transfer-ticket: <transfer-ticket>" \
+  --header "Content-Type: text/csv" \
+  --data-binary @report.csv
+```
+
+A `200` response means your file has arrived. The response body is empty, and
+the `ETag` header confirms what was stored.
+
+#### Files of 1 GiB or more
+
+Large files are sent in numbered parts, then put back together. The response
+tells you how big each part should be:
+
+```json
+{
+  "transferTicket": "<transfer-ticket>",
+  "clientId": "products-poc",
+  "object": {"bucket": "<bucket>", "key": "products-poc/uploads/<YYYY>/<MM>/<DD>/<id>.bin"},
+  "multipart": {
+    "uploadId": "<upload-id>",
+    "partSizeBytes": 104857600,
+    "totalParts": 62,
+    "maxParts": 10000,
+    "expiresInSeconds": 900,
+    "initialParts": [
+      {"partNumber": 1, "method": "PUT", "url": "https://<storage-address>/<object-key>?partNumber=1&uploadId=...&X-Amz-Signature=...", "headers": {}, "expiresInSeconds": 900}
+    ],
+    "operations": {
+      "presignPartsPath": "/transfer-tickets/<transfer-ticket>/parts",
+      "completePath": "/transfer-tickets/<transfer-ticket>/complete",
+      "abortPath": "/transfer-tickets/<transfer-ticket>"
+    }
+  }
+}
+```
+
+To send the file:
+
+1. **Split the file** into parts of `partSizeBytes` bytes, numbered from 1. The
+   last part holds whatever remains.
+2. **Upload each part** by sending its raw bytes in a `PUT` to its URL, with no
+   `Authorization` header. `initialParts` gives you URLs for the first few
+   parts.
+3. **Save each part's `ETag`** from the response headers, including its quotes,
+   with the part number. If you upload a part again, keep the newer ETag.
+4. **Ask for more part URLs** when you need them, or when one expires. Send a
+   `POST` to `/transfer-tickets/<transfer-ticket>/parts` with your access token
+   and a JSON body listing the parts:
+
+   ```json
+   {"partNumberStart": 11, "partNumberEnd": 20}
+   ```
+
+   or specific part numbers:
+
+   ```json
+   {"partNumbers": [3, 7]}
+   ```
+
+5. **Complete the upload** when every part has uploaded. Send a `POST` to
+   `/transfer-tickets/<transfer-ticket>/complete` with your access token and
+   every part with its ETag:
+
+   ```json
+   {
+     "parts": [
+       {"partNumber": 1, "eTag": "\"<etag-1>\""},
+       {"partNumber": 2, "eTag": "\"<etag-2>\""}
+     ]
+   }
+   ```
+
+   With curl, after saving the body as `complete-request.json`:
+
+   ```bash
+   curl -s -X POST https://api.development.file-transfer.service.justice.gov.uk/transfer-tickets/<transfer-ticket>/complete \
+     --header "Authorization: Bearer <access_token>" \
+     --header "Content-Type: application/json" \
+     --data @complete-request.json
+   ```
+
+   A response with `"status": "completed"` means your file has arrived.
+
+Finish each upload within a day of starting it. To cancel one, send a `DELETE`
+to `/transfer-tickets/<transfer-ticket>` with your access token.
+
+### Step 4: Check your file arrived
+
+After your file arrives, the service scans it for malware. Clean files are then
+delivered in the way we agreed with you:
+
+| Delivery | What the recipient gets |
+| --- | --- |
+| [Collect files through the portal](../supported-patterns/pull-from-presigned-url.html) | A Slack message with where to find the file. The file keeps its original name |
+| [Push to S3](../supported-patterns/push-to-s3.html) | The file in their S3 bucket, with a generated name. The original name is in the object's `original-file-name` metadata |
+| [Push to S3 with hosted pickup](../supported-patterns/push-to-s3-with-hosted-pickup.html) | The file in a bucket we host for them, named in the same way as Push to S3 |
+| [Push to SFTP](../supported-patterns/push-to-sftp.html) | The file on their SFTP server, with a generated name |
+
+A generated name looks like `2026/12/08/6f1c…e2.csv`: the upload date, a unique
+ID and your file's extension. Let the recipient know to expect this.
+
+Keep your own copy of the file until the recipient confirms they have it.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Largest file | Agreed when we set you up, up to 100 GiB |
+| Upload in parts | Files of 1 GiB or more |
+| Part size | Set by the API, 100 MiB by default. Use `partSizeBytes` from the response |
+| Number of parts | Up to 10,000 |
+| Upload URL lifetime | 15 minutes by default, up to 60 minutes with `requestedExpirySeconds` |
+| Time to finish an upload in parts | Within a day of starting it |
+| Access token lifetime | About an hour |
+
+## If something goes wrong
+
+### Errors from the API
+
+| Response | What it means | What to do |
+| --- | --- | --- |
+| `400` | The request has a problem. The `message` explains it | Correct the request and send it again |
+| `401` | The token is missing, invalid or expired | Get a new token and try again |
+| `403` | Your application isn't allowed to use this `clientId` | Check your `clientId`. If it's right, ask us in `#ask-integration-hub` |
+| `404` | The `clientId` or ticket is unknown | Check the ID. Part, complete and cancel requests only apply to files sent in parts |
+| `409` | The upload in parts was already completed, cancelled or expired | Start a new upload if you still need to send the file |
+| `429` | Too many requests | Wait, then try again with increasing gaps |
+| `5xx` | Something went wrong on our side | Ask us before trying again, as your upload may have completed |
+
+### Errors when sending the file
+
+If storage rejects your file, the response is XML with a `Code` and `Message`.
+Most errors mean the request differs from what the ticket allowed.
+
+| Error | Usual cause | What to do |
+| --- | --- | --- |
+| `AccessDenied`: No AWSAccessKey was presented | Part of the URL is missing | Paste the whole `url`, including everything after `?` |
+| `AccessDenied`: There were headers present in the request which were not signed | The `X-Amz-*` values were sent as headers | Keep them in the URL, and add only the headers from `upload.headers` |
+| `AccessDenied`: Request has expired | The URL's lifetime has passed | Request a new ticket, or new part URLs |
+| `SignatureDoesNotMatch` | A header differs from the ticket, often `Content-Type` | Copy every header and value exactly |
+| `AuthorizationQueryParametersError` | The URL was changed or encoded twice | Use the URL exactly as returned |
+| `BadDigest` | The file differs from `contentMd5` | Recalculate the checksum from the file you're sending |
+
+### If the recipient can't find a file
+
+First check that your upload finished: a `200` for a file under 1 GiB, or
+`"status": "completed"` for a file sent in parts. Then post in
+`#ask-integration-hub` with the details listed in [Getting help](#getting-help).
+Ask us before uploading the file again, as a new upload starts a separate
+transfer.
+
+## Getting help
+
+* For service accounts, app registrations or Entra secrets, ask in
+  `#staff-identity-authentication-services`.
+* For access to the API, upload problems or delivery questions, ask in
+  `#ask-integration-hub`.
+
+When you ask us about an upload, include:
+
+* the environment and the time of the upload, with time zone
+* your `clientId`, the `transferTicket` and `object.key`
+* the request you made, the response code and any error `Code` or `message`
+
+Keep access tokens, client secrets and signed URLs out of Slack, email and
+tickets.
