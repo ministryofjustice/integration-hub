@@ -2,7 +2,7 @@
 owner_slack: "#integration-hub-team"
 title: API Gateway
 weight: 1
-last_reviewed_on: 2026-11-13
+last_reviewed_on: 2026-12-07
 review_in: 3 months
 ---
 
@@ -10,25 +10,138 @@ review_in: 3 months
 
 ## Overview
 
-We think that an API Gateway offers the wider organisation a central point for managing,
-securing, and monitoring APIs. We're going to run a prototype and see what we can offer.
+This guide is for teams who want to make an existing API available through the
+Integration Hub API Gateway.
 
-## Getting started
+The gateway is a prototype. We're still working out how services will use
+Microsoft Entra ID to authenticate. Before publishing an API, talk to us in
+`#ask-integration-hub` about what's ready and how your API will be secured.
+Do not send sensitive data to the prototype.
 
-This section is a placeholder while the API Gateway prototype is in development.
+## Before you start
 
-## Publishing an API
+You'll need a suitable Entra app registration and service accounts for the
+engineers who manage it. If you already have these, you can skip to
+[giving the gateway access](#give-the-gateway-access-to-your-api).
 
-This section is a placeholder while the API Gateway prototype is in development.
+### Request service accounts
 
-## Managing APIs
+Engineers who manage your team's Entra app registrations need service accounts.
+Not everyone on the team needs one. A single request can cover DEV, NLE and PROD.
 
-This section is a placeholder while the API Gateway prototype is in development.
+Use the [ServiceNow service account request form](https://mojprod.service-now.com/moj_sp?id=sc_cat_item&sys_id=8161246a1b170a50a1e2ddf0b24bcbdb&table=sc_cat_item&recordurl=undefined)
+and complete these fields:
 
-## Service guidance
+| Field | What to enter |
+| --- | --- |
+| Team | Select your team. If it is not listed, select Other. |
+| Further Details | If you selected Other, enter `<Department name> - <Team name>`. |
+| Environment Access Details | Select DEV, NLE and PROD. |
+| Business Justification | To own and manage app registrations for `<Team name>` applications in Entra. |
 
-This section is a placeholder while the API Gateway prototype is in development.
+Wait until your request is approved and your access is set up before continuing.
+If you need help, ask in `#staff-identity-authentication-services` on Slack.
 
-## Get help
+### Create or reuse an app registration
 
-Come and talk to us on Slack - `#ask-integration-hub`.
+If you already have a suitable app registration, you can reuse it. Otherwise,
+follow the [Staff Identity Terraform app registration setup guide](https://user-guide.staff-identity.service.justice.gov.uk/documentation/guidance/selfserveappreg.html#idam-terraform-app-registration-setup-guide).
+It covers the Terraform setup, naming conventions and requirements for each
+environment.
+
+Once your changes have been merged and applied, check that the engineers who
+need access can manage the registration in the Entra portal.
+
+## Give the gateway access to your API
+
+We expect to use an Entra application role to let the gateway call your API.
+We're still confirming the process, so agree the role value and permissions with
+us in `#ask-integration-hub` before setting them up.
+
+The planned steps are:
+
+1. Sign in to the [Microsoft Entra portal](https://entra.microsoft.com).
+2. Find your service's app registration and create the agreed app role. Follow
+   Staff Identity guidance for managing the role.
+3. Share your Application (Client) ID, Application ID URI and app role details with the
+   Integration Hub team.
+4. We'll request the application permission from the gateway's app
+   registration.
+5. An authorised Entra administrator grants admin consent. Once the gateway
+   supports this flow, it can obtain access tokens containing the assigned role
+   for your API.
+
+Your API must check incoming JWT access tokens: validate the signature, issuer,
+audience and expiry, and check for the agreed app role in the `roles` claim.
+We can help you with the permission assignment.
+
+Do not share access tokens, client secrets, private keys or passwords in Slack,
+GitHub or onboarding requests. We'll manage how the gateway acquires and renews
+its tokens.
+
+## Prepare and submit your gateway configuration
+
+We'll need the following details to help configure your API in Kong:
+
+| Information | Description |
+| --- | --- |
+| Service and owner | Service name, brief purpose, owning team and support contact. |
+| Downstream endpoint | Service URL and target environment. |
+| Gateway path | Requested API path. |
+| Entra identifiers | Downstream application (client) ID, Application ID URI and tenant ID, as applicable. |
+| API details | Supported operations, authentication requirements and API documentation, if available. |
+
+Let us know if your service needs rate limits, a private endpoint or particular
+network connectivity.
+
+## Submit your gateway configuration
+
+Each API has a configuration file in the [gateway repository](https://github.com/ministryofjustice/integration-hub-api-gateway/tree/main/kong-configs).
+You can use the [example onboarding pull request](https://github.com/ministryofjustice/integration-hub-api-gateway/pull/21/changes)
+to see how a file is structured. It does not show Entra authentication, so agree
+the authentication configuration with us first.
+
+1. Create a branch or fork of the `integration-hub-api-gateway` repository.
+2. Create a file for your service in `kong-configs`, following the example. Give
+   it a stable, unique, quoted `api_id`, as described in the
+   [repository guidance](https://github.com/ministryofjustice/integration-hub-api-gateway#service-metadata).
+3. Add your service, routing and agreed authentication details.
+4. Commit your changes and raise a pull request.
+5. Post the pull request link in `#ask-integration-hub`. Include your service
+   name, owning team, target environment and any other requirements.
+
+We'll review your changes. After the pull request is approved and merged, check
+that the deployment pipeline completes successfully.
+
+## Test your integration
+
+Ask us in `#ask-integration-hub` how to get authorised test access while we're
+still working on consumer onboarding. Use non-sensitive test data only.
+
+For development testing, use the [development gateway base URL](https://integration-hub-api-gateway-development.apps.live.cloud-platform.service.justice.gov.uk/)
+with the path configured for your service. Check that:
+
+* the gateway can reach your API and routes requests to the right endpoint
+* authenticated and authorised requests succeed, while unauthenticated or
+  unauthorised requests are rejected
+* your API returns the expected responses and handles errors appropriately
+
+## Consumer access and service changes
+
+We're still working out how consumers will get access. We expect them to get
+approval from the API-owning team, then ask us for gateway permission in Entra.
+They would use an Entra access token to call the gateway.
+
+We're also defining how to update, version and remove APIs. Ask us in
+`#ask-integration-hub` about current arrangements or to discuss a change.
+
+## Getting help
+
+* For service accounts, Entra access or app registration questions, ask in
+  `#staff-identity-authentication-services`.
+* For gateway onboarding, permission support, pull request reviews or integration
+  problems, ask in `#ask-integration-hub`.
+
+Your team is responsible for your API and its app registration. Integration Hub
+is responsible for gateway configuration review, deployment and routing. We'll
+work with you on gateway access and end-to-end testing.
