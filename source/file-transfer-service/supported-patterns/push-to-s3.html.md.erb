@@ -8,11 +8,9 @@ review_in: 3 months
 
 # <%= current_page.data.title %>
 
-> This is a draft supported pattern. The file transfer service can already
-> receive, scan and route clean files. Delivery to a customer-owned S3 bucket
-> is not yet available to customers.
+> This is a draft supported pattern.
 
-Push to S3 is a planned way for the Integration Hub to deliver your processed
+Push to S3 is a way for the Integration Hub to deliver your processed
 files to an S3 bucket that your service owns in an AWS account you administer.
 
 Use this pattern when your service wants to receive files in its own S3 bucket.
@@ -38,8 +36,8 @@ Use this pattern when your service wants to receive files in its own S3 bucket.
   </div>
 </details>
 
-The existing file-transfer journey stays the same until a file is confirmed as
-clean. For more detail, see [how files move through the file transfer
+Files first go through the service's usual malware checks. For more detail,
+see [how files move through the file transfer
 service](../user-guide/how-files-move-through-the-file-transfer-service.html).
 
 For this pattern, the push-to-s3 action will then:

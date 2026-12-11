@@ -2,20 +2,18 @@
 owner_slack: "#integration-hub-team"
 title: Push to SFTP
 weight: 3
-last_reviewed_on: 2026-11-30
+last_reviewed_on: 2026-12-10
 review_in: 3 months
 ---
 
 # <%= current_page.data.title %>
 
-> This pattern is in development. Check with the Integration Hub team whether
-> SFTP delivery is available for your service.
+> This is a draft supported pattern.
 
-Push to SFTP lets the Integration Hub deliver your processed files to a
-destination SFTP server.
+Push to SFTP is a way to deliver files from the Integration Hub to an SFTP
+server after they have been checked for malware and confirmed as clean.
 
-Use this pattern when you need to send files to a service that accepts them
-through SFTP.
+Use this pattern when your destination wants to receive files on its own SFTP server.
 
 ## How the pattern works
 
@@ -38,73 +36,82 @@ through SFTP.
   </div>
 </details>
 
-The existing file-transfer journey stays the same until a file is confirmed as
-clean. For more detail, see [how files move through the file transfer
+Files first go through the service's usual malware checks. For more detail,
+see [how files move through the file transfer
 service](../user-guide/how-files-move-through-the-file-transfer-service.html).
 
-When a clean file matches your SFTP delivery configuration, the service:
+For this pattern, the push-to-sftp action will then:
 
-1. routes a delivery request through the Integration Hub SNS → SQS →
+1. route a matching event through the Integration Hub SNS → SQS →
    Lambda that serves this pattern
-2. uses a managed function and delivery role to read the file
-3. replaces your Integration Hub source prefix with the destination directory
-   you requested
-4. sends the file to the SFTP server
+2. use a managed function and delivery role to copy the file
+3. replace your Integration Hub source prefix with the destination prefix you
+   requested
+4. deliver the file to your SFTP destination
 
-The Integration Hub manages the SNS topic, queue, function and delivery role.
-
-For example, if your Integration Hub source prefix is `customer-prefix` and you
-request `incoming` as the destination directory:
+The service replaces the agreed source prefix at the start of the file's path
+with the destination directory and keeps the rest of the path. For example, if
+your source prefix is `customer-prefix` and your destination directory is
+`incoming`:
 
 > `customer-prefix/reports/example-file.txt` will become
 > `incoming/reports/example-file.txt` on the destination server.
 
 ## What your service provides
 
-The Integration Hub will provide an SSH client public key for your transfer.
-Ask the destination server's administrator to install it on the account that
-will receive the files.
+The Integration Hub team will give you an SSH public key. Ask the
+destination server's administrator to add it to the account that will receive
+the files.
 
-Provide the Integration Hub team with the server's hostname, port, IPv4
-addresses or ranges, account username and destination directory. The server
-must allow connections from the Integration Hub.
+Give the Integration Hub team:
 
-You will also need to provide the server's public host key through a separate,
-trusted channel. The Integration Hub uses it to check the server's identity
-before connecting.
+* the destination server's hostname and port
+* the IPv4 addresses or ranges covering all IPv4 addresses returned for that hostname
+* the username of the account that will receive the files
+* the destination directory
+* your Integration Hub source prefix
+
+The server must allow connections from the Integration Hub. Ask the team which
+IP addresses the server needs to allow. We'll be using the Modernisation Platform's
+network to access the internet.
+
+You will also need to share the server's public host key with the team.
+The Integration Hub uses this key to confirm the server's identity before signing in.
 
 The destination directory is relative to the account's starting directory and
-must already exist. The account needs permission to upload and rename files and
-create any subdirectories below it. By default, the server must support temporary files
-and POSIX rename. Tell us during setup if it does not.
+must already exist. The account must be able to upload files and create any
+subdirectories needed below it.
 
-A delivery can overwrite an existing file at the same destination path,
-including when a failed transfer is retried. If delivery fails, the file may
-still have reached the server, so check with the recipient before taking
-further action. Delivery is best effort; the receiving service is responsible
-for what happens after the file is sent.
+By default, the service uploads to a temporary file and then renames it to the
+destination. The account must be able to create and rename temporary files, and
+the server must support POSIX rename, including replacing an existing file. If
+the server does not support this, tell the Integration Hub team during setup.
+It may be possible to write directly to the destination file instead, but an
+interrupted upload could leave a partial file there.
+
+The service can retry a failed delivery, but delivery is not guaranteed. A
+delivery can overwrite an existing file at the same destination path, including
+when a failed transfer is retried. If delivery fails, the file may still have
+reached the server, so check with the recipient before taking further action.
 
 ## Discuss this pattern
 
-This pattern is in development. To discuss whether it is suitable for your
-service, post in `#ask-integration-hub` with:
+To discuss whether this pattern is suitable for your service, post in
+`#ask-integration-hub` with:
 
 * the service that will send files to the Integration Hub
+* the relevant prefix for the files being sent
+  * e.g. `bilbo-baggins/lonely-mountain/*`
 * who owns the destination SFTP server
-* the destination server's hostname, port and account username
-* the destination server's IPv4 addresses or ranges
-* the destination directory you want to use
-* your Integration Hub source prefix
-* the environment you need
 * your expected file volume, size and delivery frequency
 
-Do not include passwords, private keys, file contents or other sensitive data.
-Share sensitive network details through an agreed channel.
+Ask the team how to share the server and account details listed above.
 
-Before sending service files, test with a non-sensitive file and check with the
-recipient that it arrived.
+Before sending service files, send a non-sensitive test file and ask the
+recipient to check that it arrived.
 
 ## Getting help
 
-For a question about this pattern, post in `#ask-integration-hub`.
-Include the destination server, environment and a description of the issue.
+For help with this pattern, post in `#ask-integration-hub` with the environment
+and a description of the issue. Ask the team how to share any sensitive server
+details.
