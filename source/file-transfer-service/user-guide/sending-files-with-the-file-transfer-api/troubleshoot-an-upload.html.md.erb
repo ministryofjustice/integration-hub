@@ -1,0 +1,72 @@
+---
+owner_slack: "#integration-hub-team"
+title: Troubleshoot an upload
+weight: 3
+last_reviewed_on: 2026-12-08
+review_in: 3 months
+---
+
+# <%= current_page.data.title %>
+
+## Errors when requesting an access token
+
+If Microsoft Entra ID returns an error, use its code to find the next step.
+
+| Entra error | What it means |
+| --- | --- |
+| `AADSTS900144` | The fields were sent in the URL. Move them to the request body |
+| `AADSTS7000215` | The secret is wrong. Check you used its Value, which is different from its Secret ID |
+| `AADSTS7000222` | The secret has expired. Create a new one |
+| `AADSTS700016` | The application (client) ID or tenant is wrong |
+| `AADSTS500011` | The scope is wrong |
+| `AADSTS501051` | Your application hasn't been given access to the API yet. Ask us in `#ask-integration-hub` |
+
+## Errors from the API
+
+| Response | What it means | What to do |
+| --- | --- | --- |
+| `400` | The request has a problem. The `message` explains it | Correct the request and send it again |
+| `401` | The token is missing, invalid or expired | Get a new token and try again |
+| `403` | Your application isn't allowed to use this `clientId` | Check your `clientId`. If it's right, ask us in `#ask-integration-hub` |
+| `404` | The `clientId` or ticket is unknown | Check the ID. Part, complete and cancel requests only apply to files sent in parts |
+| `409` | The upload in parts was already completed, cancelled or expired | Start a new upload if you still need to send the file |
+| `429` | Too many requests | Wait, then try again with increasing gaps |
+| `5xx` | Something went wrong on our side | Ask us before trying again, as your upload may have completed |
+
+## Errors when sending the file
+
+If storage rejects your file, the response is XML with a `Code` and `Message`.
+Most errors mean the request differs from what the ticket allowed.
+
+| Error | Usual cause | What to do |
+| --- | --- | --- |
+| `AccessDenied`: No AWSAccessKey was presented | Part of the URL is missing | Paste the whole `url`, including everything after `?` |
+| `AccessDenied`: There were headers present in the request which were not signed | The `X-Amz-*` values were sent as headers | Keep them in the URL, and add only the headers from `upload.headers` |
+| `AccessDenied`: Request has expired | The URL's lifetime has passed | Request a new ticket, or new part URLs |
+| `SignatureDoesNotMatch` | A header differs from the ticket, often `Content-Type` | Copy every header and value exactly |
+| `AuthorizationQueryParametersError` | The URL was changed or encoded twice | Use the URL exactly as returned |
+| `BadDigest` | The file differs from `contentMd5` | Recalculate the checksum from the file you're sending |
+
+## If the recipient can't find a file
+
+First check that your upload finished: a `200` for a file under 1 GiB, or
+`"status": "completed"` for a file sent in parts. Then post in
+`#ask-integration-hub` with the details listed in [Getting help](#getting-help).
+Ask us before uploading the file again, as a new upload starts a separate
+transfer.
+
+## Getting help
+
+* For service accounts, app registrations or Entra secrets, ask in
+  `#staff-identity-authentication-services`.
+* For access to the API, upload problems or delivery questions, ask in
+  `#ask-integration-hub`.
+
+When you ask us about an upload, include:
+
+* the environment and the time of the upload, with time zone
+* your `clientId`, the `transferTicket` and `object.key`
+* the request you made, the response code and any error `Code` or `message`
+
+Keep access tokens, client secrets and signed URLs out of Slack, email and
+tickets.
