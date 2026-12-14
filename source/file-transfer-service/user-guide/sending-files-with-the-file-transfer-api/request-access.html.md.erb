@@ -1,0 +1,64 @@
+---
+owner_slack: "#integration-hub-team"
+title: Request access
+weight: 1
+last_reviewed_on: 2026-12-08
+review_in: 3 months
+---
+
+# <%= current_page.data.title %>
+
+The File Transfer API accepts requests from applications, using Microsoft Entra ID. Your team
+needs an Entra app registration for the application that will send files, and
+service accounts for the engineers who manage it. If you already have these,
+skip to [Ask us for access](#ask-us-for-access).
+
+## Request service accounts
+
+Engineers who manage your team's Entra app registrations need service accounts.
+A single request can cover DEV, NLE and PROD.
+
+> **Environment names:** DEV means development, NLE means non-live environment and PROD means production.
+
+Use the [ServiceNow service account request form](https://mojprod.service-now.com/moj_sp?id=sc_cat_item&sys_id=8161246a1b170a50a1e2ddf0b24bcbdb&table=sc_cat_item&recordurl=undefined)
+and complete these fields:
+
+| Field | What to enter |
+| --- | --- |
+| Team | Select your team. If it is not listed, select Other. |
+| Further Details | If you selected Other, enter `<Department name> - <Team name>`. |
+| Environment Access Details | Select DEV, NLE and PROD. |
+| Business Justification | To own and manage app registrations for `<Team name>` applications in Entra. |
+
+Wait until your request is approved and your access is set up before continuing.
+
+## Register your application
+
+Follow the [Staff Identity Terraform app registration setup guide](https://user-guide.staff-identity.service.justice.gov.uk/documentation/guidance/selfserveappreg.html#idam-terraform-app-registration-setup-guide)
+to create a registration for the application that will send files. For
+development, register it in the DEVL internal tenant. The API and your
+application must be in the same tenant.
+
+Your registration:
+
+* is single-tenant
+* signs in as an application, so it needs a credential and no redirect URIs or user sign-in
+* should use a certificate or workload identity federation where possible. If you use a client secret, store it in a secrets manager and set an expiry
+
+For help with service accounts or app registrations, ask in `#staff-identity-authentication-services` on Slack.
+
+## Ask us for access
+
+Post in `#ask-integration-hub` with:
+
+* your service name and owning team
+* your application's **application (client) ID** from Entra
+* the environment you need
+* the types and typical sizes of files you'll send
+* where files should be delivered, and who should be told when they arrive
+
+We'll talk through your requirements with you, then set up access and delivery for your files. This may take a few conversations, especially while the service is in development.
+
+When you're set up, we'll give you a `clientId` (a short name for your service's files, such as `products-poc`) that you include in every upload request. It's different from your application's client ID in Entra.
+
+Once you have access, follow the steps to [upload a file](upload-a-file.html).
