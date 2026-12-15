@@ -4,7 +4,7 @@ dependencies:
 - repo_url: ministryofjustice/ai-toolkit
   name: integration-hub-engineering
   host: github.com
-  resolved_commit: 760eb9e37041b31fa25afcd98bd8dc9d095461bb
+  resolved_commit: 2b68169712b5694ab083e8d81f387af8fa1da8f6
   resolved_ref: main
   version: 1.2.1
   virtual_path: toolkits/integration-hub/engineering
