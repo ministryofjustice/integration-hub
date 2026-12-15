@@ -47,8 +47,7 @@ For this pattern, the push-to-s3 action will then:
 2. use a managed function and delivery role to copy the file
 3. replace your Integration Hub source prefix with the destination prefix you
    requested
-4. deliver the file to your S3 bucket, enforcing that it is owned by your
-   configured AWS account ID
+4. deliver the file to your S3 bucket
 
 The Integration Hub will manage the notification services, queue, function and
 delivery role. Your service will manage the destination bucket and control who
@@ -62,27 +61,13 @@ request `bag-end` as the destination prefix:
 
 ## What your service provides
 
-Give the Integration Hub team:
+You must provide the 12-digit AWS account ID that owns the destination bucket.
+The Integration Hub checks that the bucket belongs to this account before
+delivering files.
 
-* the 12-digit AWS account ID that owns the destination bucket (configured as
-  `destination_account_id`)
-* the destination S3 bucket name and AWS Region
-* the destination prefix
-* the Amazon Resource Name (ARN) of your customer-managed AWS Key Management
-  Service (KMS) key
-* your Integration Hub source prefix
-
-The Integration Hub pins S3 delivery to `destination_account_id` so files can
-only be written while the destination bucket belongs to that specific AWS
-account. This protects against bucket takeover if a bucket is deleted and
-recreated in another account, while still allowing delivery to buckets outside
-the Integration Hub's AWS Organization. If the destination bucket ever moves to
-a different AWS account, tell the Integration Hub team before the change so the
-configured account ID can be updated.
-
-The Integration Hub will provide the ARN of its delivery role. Your team must
-configure the destination bucket and its customer-managed KMS key to trust this
-role.
+The Integration Hub will provide the Amazon Resource Name (ARN) of its delivery
+role. Your team must configure the destination bucket and its customer-managed
+AWS Key Management Service (KMS) key to trust this role.
 
 The bucket policy needs to allow the delivery role to put objects under the
 agreed destination prefix. It does not need to give the role permission to
@@ -143,7 +128,7 @@ service, post in `#ask-integration-hub` with:
 
 * the service that will send files to the Integration Hub
 * the service that owns the destination bucket
-* the 12-digit destination AWS account ID (`destination_account_id`), S3 bucket name and AWS Region
+* the destination AWS account ID, S3 bucket name and AWS Region
 * the destination prefix you want to use
 * the ARN of your customer-managed KMS key
 * the environment you need, such as development or production
