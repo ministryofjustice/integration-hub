@@ -54,10 +54,13 @@ properties contain private configuration used by the selected executor. Each
 notification is either `null` or its destination value. A `null` value means
 that the action or notification is not configured.
 
-For `push-to-s3` actions, `action.push_to_s3` must include
+Some settings in the Terraform `file-dispatch-configuration` module stay out of
+the runtime Secrets Manager secret. For `push-to-s3` entries,
 `destination_account_id` (the 12-digit AWS account ID that owns the destination
-bucket). The delivery executor uses it to pin S3 writes to that specific AWS
-account, protecting against bucket takeover while still supporting buckets
+bucket) is a Terraform-only setting used to constrain the delivery role's IAM
+policy with `aws:ResourceAccount`. It is not written into the runtime dispatch
+secret or read by the delivery executor, and pins S3 writes to that specific AWS
+account to protect against bucket takeover while still supporting buckets
 outside the Integration Hub's AWS Organization.
 
 The requested event contains only `action.name`, the names of configured
