@@ -54,6 +54,12 @@ properties contain private configuration used by the selected executor. Each
 notification is either `null` or its destination value. A `null` value means
 that the action or notification is not configured.
 
+For `push-to-s3` actions, `action.push_to_s3` must include
+`destination_account_id` (the 12-digit AWS account ID that owns the destination
+bucket). The delivery executor uses it to pin S3 writes to that specific AWS
+account, protecting against bucket takeover while still supporting buckets
+outside the Integration Hub's AWS Organization.
+
 The requested event contains only `action.name`, the names of configured
 notification types and a reference to the exact secret version used.
 Private action configuration and notification destinations stay in Secrets
