@@ -61,6 +61,10 @@ request `bag-end` as the destination prefix:
 
 ## What your service provides
 
+You must provide the 12-digit AWS account ID that owns the destination bucket.
+The Integration Hub checks that the bucket belongs to this account before
+delivering files.
+
 The Integration Hub will provide the Amazon Resource Name (ARN) of its delivery
 role. Your team must configure the destination bucket and its customer-managed
 AWS Key Management Service (KMS) key to trust this role.
